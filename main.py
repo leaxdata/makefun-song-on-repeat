@@ -24,8 +24,14 @@ def main() -> None:
     assert 1 <= len(LINE) <= 200, len(LINE)
     assert "\n" not in LINE and LINE.strip() == LINE
     path = output_path()
+    if path.is_dir():
+        raise IsADirectoryError(f"output path is a directory: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(LINE + "\n", encoding="utf-8")
+    # Write via a sibling temp file, then rename, so a crash mid-write can
+    # never leave a truncated entry behind.
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(LINE + "\n", encoding="utf-8")
+    tmp.replace(path)
 
 
 if __name__ == "__main__":
